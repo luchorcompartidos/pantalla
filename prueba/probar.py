@@ -88,14 +88,24 @@ def abrir():
     time.sleep(2)
 
 
+def cerrar_panel():
+    for _ in range(3):
+        sh("cmd statusbar collapse")
+        time.sleep(1)
+        if not any(n["package"] == "com.android.systemui" and n["text"] in ("Bluetooth", "Internet") for n in nodos()):
+            return
+        sh("input keyevent 4")
+        time.sleep(1)
+    print("  (el panel no se cerró)")
+
+
 def toque(veces=1):
     """Abre el panel, toca el botón y lo cierra (con el panel cerrado Android no garantiza el toque)."""
     sh("cmd statusbar expand-settings")
     time.sleep(2.5)
     sh("; ".join([f"cmd statusbar click-tile {TILE}"] * veces))
     time.sleep(1.5)
-    sh("cmd statusbar collapse")
-    time.sleep(1)
+    cerrar_panel()
 
 
 def en_panel():
@@ -152,8 +162,8 @@ time.sleep(2)
 ver("botón agregado", TILE.split("/")[0] in sh("settings get secure sysui_qs_tiles"), True)
 
 print("== Botón de Ajustes rápidos ==")
-otros = [t for t in sh("settings get secure sysui_qs_tiles").split(",") if PKG not in t]
-sh(f"settings put secure sysui_qs_tiles '{','.join([f'custom({TILE})'] + otros)}'")      # primero, para las capturas
+# Primero en el panel, como lo dejaría una persona: fuera de la página a la vista Android no garantiza el toque.
+print("  ", sh(f"cmd statusbar set-tiles 'custom({TILE}),internet,bt,flashlight,dnd,alarm,airplane'"))
 sh("input keyevent 3"); time.sleep(2)
 sh("cmd statusbar expand-settings"); time.sleep(3)
 captura("05-panel-10min"); print("  ", en_panel())
@@ -162,7 +172,7 @@ ver("toque 1", valor(), 1800000); captura("06-panel-30min"); print("  ", en_pane
 sh(f"cmd statusbar click-tile {TILE}"); time.sleep(1.5)
 ver("toque 2", valor(), 30000); captura("07-panel-30s"); print("  ", en_panel())
 ver("toque con el dedo", tocar("Tiempo de pantalla: 30 segundos") and valor(), 600000)
-sh("cmd statusbar collapse"); time.sleep(1)
+cerrar_panel()
 poner(300000)
 toque(); ver("valor ajeno (5 min) vuelve a 30 s", valor(), 30000)
 
@@ -177,7 +187,7 @@ sh("input keyevent 3")
 toque(); ver("toque con vuelta activa", valor(), 600000)
 ver("servicio en marcha", servicio(), True)
 ver("notificación a la vista", notificacion(), True)
-sh("cmd statusbar expand-notifications"); time.sleep(2); captura("09-notificacion"); sh("cmd statusbar collapse")
+sh("cmd statusbar expand-notifications"); time.sleep(2); captura("09-notificacion"); cerrar_panel()
 sh("input keyevent 223"); time.sleep(3)
 ver("pantalla apagada: vuelve a 30 s", valor(), 30000)
 ver("servicio terminado", servicio(), False)
@@ -196,7 +206,7 @@ if not buscar("^Volver ahora$"):
     tocar("^Expand$|^Expandir$")
 ver("«Volver ahora» en la notificación", tocar("^Volver ahora$") and valor(), 30000)
 captura("10-volver-ahora")
-sh("cmd statusbar collapse")
+cerrar_panel()
 adb("root"); time.sleep(3); adb("wait-for-device")
 toque(); ver("10 min antes de matar la app", valor(), 600000)
 sh(f"kill -9 $(pidof {PKG})"); time.sleep(10)
