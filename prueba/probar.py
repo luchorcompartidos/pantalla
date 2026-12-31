@@ -88,9 +88,19 @@ def abrir():
     time.sleep(2)
 
 
-def toque():
-    sh(f"cmd statusbar click-tile {TILE}")
+def toque(veces=1):
+    """Abre el panel, toca el botón y lo cierra (con el panel cerrado Android no garantiza el toque)."""
+    sh("cmd statusbar expand-settings")
+    time.sleep(2.5)
+    sh("; ".join([f"cmd statusbar click-tile {TILE}"] * veces))
     time.sleep(1.5)
+    sh("cmd statusbar collapse")
+    time.sleep(1)
+
+
+def en_panel():
+    return [n.get("content-desc") or n["text"] for n in nodos()
+            if re.search("Pantalla|Tiempo de pantalla|Sigue", n.get("content-desc", "") + n.get("text", ""))]
 
 
 def servicio():
@@ -142,18 +152,17 @@ time.sleep(2)
 ver("botón agregado", TILE.split("/")[0] in sh("settings get secure sysui_qs_tiles"), True)
 
 print("== Botón de Ajustes rápidos ==")
-sh("input keyevent 3")
-sh("cmd statusbar expand-settings")
-time.sleep(3)
-captura("05-panel-10min")
-print("  ", [t for t in textos() if "Pantalla" in t or "Sigue" in t])
-toque(); ver("toque 1", valor(), 1800000); captura("06-panel-30min")
-toque(); ver("toque 2", valor(), 30000); captura("07-panel-30s")
-print("  ", [t for t in textos() if "Pantalla" in t or "Sigue" in t])
-toque(); ver("toque 3", valor(), 600000)
-sh("cmd statusbar collapse")
-time.sleep(1)
-toque(); ver("toque con el panel cerrado", valor(), 1800000)
+otros = [t for t in sh("settings get secure sysui_qs_tiles").split(",") if PKG not in t]
+sh(f"settings put secure sysui_qs_tiles '{','.join([f'custom({TILE})'] + otros)}'")      # primero, para las capturas
+sh("input keyevent 3"); time.sleep(2)
+sh("cmd statusbar expand-settings"); time.sleep(3)
+captura("05-panel-10min"); print("  ", en_panel())
+sh(f"cmd statusbar click-tile {TILE}"); time.sleep(1.5)
+ver("toque 1", valor(), 1800000); captura("06-panel-30min"); print("  ", en_panel())
+sh(f"cmd statusbar click-tile {TILE}"); time.sleep(1.5)
+ver("toque 2", valor(), 30000); captura("07-panel-30s"); print("  ", en_panel())
+ver("toque con el dedo", tocar("Tiempo de pantalla: 30 segundos") and valor(), 600000)
+sh("cmd statusbar collapse"); time.sleep(1)
 poner(300000)
 toque(); ver("valor ajeno (5 min) vuelve a 30 s", valor(), 30000)
 
@@ -180,7 +189,7 @@ ver("cambio a mano en Ajustes: se respeta", valor(), 120000)
 ver("servicio terminado tras cambio a mano", servicio(), False)
 sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(2)
 poner(30000)
-sh(f"for i in 1 2 3 4 5 6 7; do cmd statusbar click-tile {TILE}; done"); time.sleep(3)
+toque(7); time.sleep(1)
 ver("7 toques seguidos", valor(), 600000)
 sh("cmd statusbar expand-notifications"); time.sleep(2)
 if not buscar("^Volver ahora$"):
@@ -188,6 +197,15 @@ if not buscar("^Volver ahora$"):
 ver("«Volver ahora» en la notificación", tocar("^Volver ahora$") and valor(), 30000)
 captura("10-volver-ahora")
 sh("cmd statusbar collapse")
+adb("root"); time.sleep(3); adb("wait-for-device")
+toque(); ver("10 min antes de matar la app", valor(), 600000)
+sh(f"kill -9 $(pidof {PKG})"); time.sleep(10)
+print("   servicio repuesto por Android:", servicio())
+toque(); ver("sigue andando después", valor(), 1800000)
+ver("servicio en marcha después", servicio(), True)
+sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -n {PKG}/.ArranqueReceiver"); time.sleep(3)
+ver("al reiniciar vuelve a 30 s", valor(), 30000)
+ver("servicio terminado al reiniciar", servicio(), False)
 
 print("== Widget ==")
 abrir()
@@ -226,9 +244,7 @@ for _ in range(5):
     toque(); r.append(valor())
 ver("rotación editada", r, [300000, 600000, 1800000, 3600000, 30000])
 
-print("== Reinicio ==")
-toque()
-antes = valor()
+print("== Reinicio (el emulador pisa el tiempo de espera al arrancar: acá solo se mira el widget) ==")
 revisar_registro("antes de reiniciar")
 adb("reboot"); time.sleep(20)
 adb("wait-for-device")
@@ -236,18 +252,18 @@ for _ in range(60):
     if sh("getprop sys.boot_completed") == "1":
         break
     time.sleep(3)
-time.sleep(30)
-ver("antes de reiniciar", antes, 300000)
-ver("al reiniciar vuelve a 30 s", valor(), 30000)
-sh("wm dismiss-keyguard"); sh("input keyevent 3"); time.sleep(3)
+time.sleep(40)
+sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(1); sh("input keyevent 3"); time.sleep(3)
+ver("vigilancia del widget programada", "VigiaJob" in sh(f"dumpsys jobscheduler {PKG}"), True)
 poner(600000); time.sleep(5)
+captura("16-inicio-tras-reiniciar")
 ver("widget al día después de reiniciar", [t for t in textos() if "Sigue" in t], ["Sigue: 30 min"])
 
 print("== Modo oscuro ==")
 sh("cmd uimode night yes"); time.sleep(2)
-sh("input keyevent 3"); time.sleep(1); captura("16-inicio-oscuro")
-abrir(); captura("17-oscuro")
-sh("cmd statusbar expand-settings"); time.sleep(3); captura("18-panel-oscuro"); sh("cmd statusbar collapse")
+sh("input keyevent 3"); time.sleep(1); captura("17-inicio-oscuro")
+abrir(); captura("18-oscuro")
+sh("cmd statusbar expand-settings"); time.sleep(3); captura("19-panel-oscuro"); sh("cmd statusbar collapse")
 
 revisar_registro("al final")
 print(f"\nRESULTADO: {len(fallas)} falla(s) {fallas}")

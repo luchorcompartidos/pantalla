@@ -2,7 +2,7 @@ name: Probar en emulador
 
 # Compila la app y la prueba en un Android 15 de verdad (emulador): botón de Ajustes rápidos, widget y vuelta automática.
 # Corre con "[emulador]" en el mensaje del commit o a mano (Run workflow). No publica nada.
-# El resultado queda en el registro de la corrida; las capturas, en Artifacts.
+# El resultado queda en el registro de la corrida; las capturas, en la rama capturas-prueba (se pisa en cada corrida).
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write      # solo para la rama capturas-prueba
 
 jobs:
   probar:
@@ -44,8 +44,16 @@ jobs:
           script: python3 prueba/probar.py app/build/outputs/apk/release/app-release.apk
       - name: Guardar capturas
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: capturas
-          path: prueba/capturas
-          retention-days: 7
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          /tmp/v/bin/python - <<'PY'
+          import glob
+          from PIL import Image
+          for f in glob.glob('prueba/capturas/*.png'):
+              i = Image.open(f).convert('RGB'); i.thumbnail((540, 1200)); i.save(f, optimize=True)
+          PY
+          cd prueba/capturas
+          git init -q -b capturas-prueba .
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Capturas de la corrida ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" capturas-prueba
