@@ -87,10 +87,9 @@ def abrir():
     for _ in range(3):
         o = sh(f"am start -W -n {PKG}/.MainActivity")
         time.sleep(2)
-        frente = sh("dumpsys activity activities | grep -m1 -i topresumedactivity")
-        if PKG in frente and buscar("Tiempo de Pantalla"):
+        if any(n["package"] == PKG for n in nodos()):
             return
-        print("  (no quedó al frente)", o.replace("\n", " | ")[:300], frente[:200], textos()[:6])
+        print("  (no quedó al frente)", o.replace("\n", " | ")[:300], textos()[:6])
         sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(3)
 
 
@@ -139,7 +138,7 @@ def revisar_registro(cuando):
 adb("wait-for-device")
 print(adb("install", "-r", APK))
 sh("logcat -c")
-sh("svc power stayon false")
+sh("svc power stayon true")      # que no se apague sola con 30 s puestos; la tecla de apagado sigue andando
 sh("settings put global hide_error_dialogs 1")      # avisos de otras apps del emulador
 time.sleep(20)
 
@@ -218,7 +217,9 @@ cerrar_panel()
 
 print("== Widget ==")
 abrir()
-tocar("^Agregar el widget$", bajar=5)
+for _ in range(3):
+    sh("input swipe 500 1700 500 600 300"); time.sleep(1)
+tocar("^Agregar el widget$")
 captura("11-agregar-widget")
 print("  diálogo:", textos()[:12])
 tocar("^(Add to home screen|Add automatically|Agregar.*)$")

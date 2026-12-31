@@ -15,7 +15,7 @@ import android.service.quicksettings.TileService
 
 /**
  * Botón de Ajustes rápidos: cada toque aplica el valor siguiente de la rotación.
- * Muestra el valor en el ícono y en el texto, y abajo el que sigue. Encendido = cualquier valor que no sea el más corto.
+ * Muestra el valor en el ícono y, abajo del nombre, el que sigue. Encendido = cualquier valor que no sea el más corto.
  * Android llama a [onStartListening] cada vez que se abre el panel: ahí se lee el valor real, aunque se haya cambiado en Ajustes.
  */
 class BotonTile : TileService() {
@@ -44,7 +44,8 @@ class BotonTile : TileService() {
         val ms = Tiempos.actual(this)
         val puede = Tiempos.puede(this)
         val abajo = if (puede) "Sigue: ${Tiempos.corto(Tiempos.siguiente(this, ms))}" else "Falta el permiso"
-        t.label = "Pantalla ${Tiempos.corto(ms)}"
+        // El valor va en el ícono: así se lee también en la fila chica del panel y con letras anchas.
+        t.label = "Pantalla"
         if (Build.VERSION.SDK_INT >= 29) t.subtitle = abajo
         t.contentDescription = "Tiempo de pantalla: ${Tiempos.largo(ms)}. $abajo"
         t.icon = Icon.createWithBitmap(dibujar(ms))

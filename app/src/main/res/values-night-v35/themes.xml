@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Igual que values-v35: «night» tiene prioridad sobre la versión, así que en modo oscuro hace falta repetirlo. -->
+    <style name="Tema" parent="TemaBase">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

@@ -2,7 +2,7 @@
 
 App Android (8.0 en adelante) para cambiar con un toque el **tiempo de espera de la pantalla** (Ajustes → Pantalla → Tiempo de espera), rotando entre los valores que elijas. De fábrica: 30 segundos → 10 minutos → 30 minutos → 30 segundos.
 
-- **Botón en Ajustes rápidos**: cada toque pasa al valor siguiente; el ícono y el texto muestran el valor puesto y el que sigue. Mantenerlo apretado abre la app.
+- **Botón en Ajustes rápidos**: cada toque pasa al valor siguiente; el ícono muestra el valor puesto y el texto, el que sigue. Mantenerlo apretado abre la app.
 - **Widget** para la pantalla de inicio, con lo mismo.
 - **Valores editables**: los de Ajustes u otros propios (de 10 segundos a 12 horas).
 - **Volver al más corto al apagar la pantalla** (opcional, apagado de fábrica).
