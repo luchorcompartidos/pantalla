@@ -1,0 +1,51 @@
+name: Probar en emulador
+
+# Compila la app y la prueba en un Android 15 de verdad (emulador): botón de Ajustes rápidos, widget y vuelta automática.
+# Corre con "[emulador]" en el mensaje del commit o a mano (Run workflow). No publica nada.
+# El resultado queda en el registro de la corrida; las capturas, en Artifacts.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[emulador]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Compilar
+        run: gradle assembleRelease --no-daemon
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Probar
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 prueba/probar.py app/build/outputs/apk/release/app-release.apk
+      - name: Guardar capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: prueba/capturas
+          retention-days: 7

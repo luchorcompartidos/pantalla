@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#121217</color>
+    <color name="tarjeta">#1F1F27</color>
+    <color name="tarjeta_aviso">#4A3813</color>
+    <color name="texto">#ECEAF4</color>
+    <color name="texto_suave">#B4B1C1</color>
+    <color name="borde">#5E5C6B</color>
+    <color name="acento">#BFC2FF</color>
+    <color name="sobre_acento">#1D2178</color>
+    <color name="toque">#33BFC2FF</color>
+    <color name="widget_fondo">#33376F</color>
+    <color name="widget_texto">#E4E5FF</color>
+</resources>

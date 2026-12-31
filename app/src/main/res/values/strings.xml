@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tiempo de Pantalla</string>
+    <string name="boton">Tiempo de pantalla</string>
+    <string name="widget_que">Muestra el tiempo de espera de la pantalla y pasa al siguiente con cada toque</string>
+</resources>
