@@ -84,8 +84,14 @@ def tocar(rx, clase=None, bajar=0):
 
 
 def abrir():
-    sh(f"am start -W -n {PKG}/.MainActivity")
-    time.sleep(2)
+    for _ in range(3):
+        o = sh(f"am start -W -n {PKG}/.MainActivity")
+        time.sleep(2)
+        frente = sh("dumpsys activity activities | grep -m1 -i topresumedactivity")
+        if PKG in frente and buscar("Tiempo de Pantalla"):
+            return
+        print("  (no quedó al frente)", o.replace("\n", " | ")[:300], frente[:200], textos()[:6])
+        sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(3)
 
 
 def cerrar_panel():
@@ -134,6 +140,8 @@ adb("wait-for-device")
 print(adb("install", "-r", APK))
 sh("logcat -c")
 sh("svc power stayon false")
+sh("settings put global hide_error_dialogs 1")      # avisos de otras apps del emulador
+time.sleep(20)
 
 print("== Sin permiso ==")
 poner(600000)
@@ -207,15 +215,6 @@ if not buscar("^Volver ahora$"):
 ver("«Volver ahora» en la notificación", tocar("^Volver ahora$") and valor(), 30000)
 captura("10-volver-ahora")
 cerrar_panel()
-adb("root"); time.sleep(3); adb("wait-for-device")
-toque(); ver("10 min antes de matar la app", valor(), 600000)
-sh(f"kill -9 $(pidof {PKG})"); time.sleep(10)
-print("   servicio repuesto por Android:", servicio())
-toque(); ver("sigue andando después", valor(), 1800000)
-ver("servicio en marcha después", servicio(), True)
-sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -n {PKG}/.ArranqueReceiver"); time.sleep(3)
-ver("al reiniciar vuelve a 30 s", valor(), 30000)
-ver("servicio terminado al reiniciar", servicio(), False)
 
 print("== Widget ==")
 abrir()
@@ -253,6 +252,18 @@ r = []
 for _ in range(5):
     toque(); r.append(valor())
 ver("rotación editada", r, [300000, 600000, 1800000, 3600000, 30000])
+
+print("== Android mata la app / arranque ==")
+adb("root"); time.sleep(3); adb("wait-for-device")
+toque(); ver("5 min antes de matar la app", valor(), 300000)
+sh(f"kill -9 $(pidof {PKG})"); time.sleep(10)
+print("   servicio repuesto por Android:", servicio())
+toque(); ver("sigue andando después", valor(), 600000)
+ver("servicio en marcha después", servicio(), True)
+sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -n {PKG}/.ArranqueReceiver"); time.sleep(3)
+ver("al reiniciar vuelve a 30 s", valor(), 30000)
+ver("servicio terminado al reiniciar", servicio(), False)
+abrir(); ver("la app abre después", bool(buscar("^Pasar a 5 minutos$")), True)
 
 print("== Reinicio (el emulador pisa el tiempo de espera al arrancar: acá solo se mira el widget) ==")
 revisar_registro("antes de reiniciar")
