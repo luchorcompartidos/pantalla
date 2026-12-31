@@ -278,6 +278,8 @@ time.sleep(40)
 sh("input keyevent 224"); sh("wm dismiss-keyguard"); time.sleep(1); sh("input keyevent 3"); time.sleep(3)
 ver("vigilancia del widget programada", "VigiaJob" in sh(f"dumpsys jobscheduler {PKG}"), True)
 poner(600000); time.sleep(5)
+if not buscar("^Sigue: "):
+    sh("input swipe 900 1100 150 1100 200"); time.sleep(2)      # el widget quedó en la segunda página del inicio
 captura("16-inicio-tras-reiniciar")
 ver("widget al día después de reiniciar", [t for t in textos() if "Sigue" in t], ["Sigue: 30 min"])
 
